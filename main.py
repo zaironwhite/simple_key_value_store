@@ -108,9 +108,8 @@ class Database:
 
         elif command == "LPOP":
             entry = self._get_entry(args[0])
-            if entry is not None and isinstance(entry[1], list) and entry[1] and entry[1][0] == "LIST":
-                if entry[1][1]:
-                    entry[1][1].pop(0)
+            if entry is not None and isinstance(entry[1], list) and entry[1] and entry[1][0] == "LIST" and entry[1][1]:
+                entry[1][1].pop(0)
 
         elif command in ("INCR", "DECR"):
             entry = self._get_entry(args[0])
@@ -165,7 +164,7 @@ class Database:
             if command == "GET" and len(args) == 1:
                 entry = self._get_entry(args[0])
                 if entry is None:
-                    return ""
+                    return "(nil)"
                 if isinstance(entry[1], list):
                     return "(nil)"
                 return str(entry[1])
@@ -207,9 +206,8 @@ class Database:
             if command == "RANGE" and len(args) == 2:
                 keys = []
                 for entry in self.entries:
-                    if entry[2] is None or entry[2] > time.time():
-                        if (not args[0] or args[0] <= entry[0]) and (not args[1] or entry[0] <= args[1]) and not isinstance(entry[1], list):
-                            keys.append(entry)
+                    if (entry[2] is None or entry[2] > time.time()) and (not args[0] or args[0] <= entry[0]) and (not args[1] or entry[0] <= args[1]) and not isinstance(entry[1], list):
+                        keys.append(entry)
                 keys.sort(key=lambda item: item[0])
                 return "\n".join([item[0] for item in keys] + ["END"]) if keys else "(empty)"
             if command == "HSET" and len(args) == 3:
