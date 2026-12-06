@@ -1,7 +1,7 @@
 # Simple Key-Value Store
 
 Author: Zairon White  
-EUID: **REPLACE_WITH_YOUR_EUID**
+EUID: 11596472
 
 A small persistent command-line key-value database written in Python. It uses a linear list as its in-memory index and an append-only `data.db` log for persistence.
 
