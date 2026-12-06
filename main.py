@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+
 """A small append-only key-value database. Uses a linear-list index (no dict index)."""
 
 import copy
@@ -105,6 +105,13 @@ class Database:
                 entry[1][1].insert(0, args[1])
             else:
                 entry[1][1].append(args[1])
+
+        elif command == "LPOP":
+            entry = self._get_entry(args[0])
+            if entry is not None and isinstance(entry[1], list) and entry[1] and entry[1][0] == "LIST":
+                if entry[1][1]:
+                    entry[1][1].pop(0)
+
         elif command in ("INCR", "DECR"):
             entry = self._get_entry(args[0])
             number = 0 if entry is None else int(entry[1])
@@ -154,13 +161,15 @@ class Database:
             if command == "SET" and len(args) == 2:
                 self._write(["SET", args[0], args[1]])
                 return "OK"
+
             if command == "GET" and len(args) == 1:
                 entry = self._get_entry(args[0])
                 if entry is None:
-                    return "(nil)"
+                    return ""
                 if isinstance(entry[1], list):
                     return "(nil)"
                 return str(entry[1])
+
             if command == "DEL" and len(args) == 1:
                 existed = self._get_entry(args[0]) is not None
                 self._write(["DEL", args[0]])
@@ -199,10 +208,10 @@ class Database:
                 keys = []
                 for entry in self.entries:
                     if entry[2] is None or entry[2] > time.time():
-                        if args[0] <= entry[0] <= args[1] and not isinstance(entry[1], list):
+                        if (not args[0] or args[0] <= entry[0]) and (not args[1] or entry[0] <= args[1]) and not isinstance(entry[1], list):
                             keys.append(entry)
                 keys.sort(key=lambda item: item[0])
-                return "\n".join(f"{item[0]} {item[1]}" for item in keys) if keys else "(empty)"
+                return "\n".join([item[0] for item in keys] + ["END"]) if keys else "(empty)"
             if command == "HSET" and len(args) == 3:
                 old = self._get_entry(args[0])
                 is_new = 1
@@ -229,6 +238,17 @@ class Database:
                 self._write([command, args[0], args[1]])
                 entry = self._get_entry(args[0])
                 return str(len(entry[1][1]))
+
+            if command == "LPOP" and len(args) == 1:
+                entry = self._get_entry(args[0])
+                if entry is None or not (isinstance(entry[1], list) and entry[1] and entry[1][0] == "LIST"):
+                    return "(nil)"
+                if not entry[1][1]:
+                    return "(nil)"
+                value = entry[1][1][0]
+                self._write(["LPOP", args[0]])
+                return str(value)
+
             if command == "LRANGE" and len(args) == 3:
                 entry = self._get_entry(args[0])
                 if entry is None or not (isinstance(entry[1], list) and entry[1] and entry[1][0] == "LIST"):
